@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maheen's Enchanted Garden</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* FONTS */
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Playfair+Display:ital,wght@0,400;1,400&family=Lora:ital@1&display=swap');
+
+        /* 1. GLOBAL STYLES */
+        body {
+            margin: 0;
+            overflow: hidden; 
+            background-color: #000;
+            color: #fff;
+            height: 100vh;
+            font-family: 'Lora', serif;
+            transition: background-color 3s ease;
+        }
+
+        /* 2. THE MOON & SCENE TRANSITION */
+        .moon-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 2s ease-in-out;
+            z-index: 50;
+            cursor: pointer;
+        }
+
+        .moon {
+            width: 120px;
+            height: 120px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 60px 20px rgba(255, 255, 255, 0.4);
+            animation: moonPulse 4s infinite alternate;
+        }
+
+        /* Move moon to corner when clicked */
+        body.lit .moon-container {
+            top: 40px;
+            left: auto;
+            right: 40px;
+            transform: translate(50%, -50%) scale(0.4);
+            pointer-events: none;
+        }
+
+        @keyframes moonPulse {
+            0% { box-shadow: 0 0 60px 10px rgba(255, 255, 255, 0.3); }
+            100% { box-shadow: 0 0 90px 30px rgba(255, 255, 255, 0.6); }
+        }
+
+        /* 3. THE GARDEN SCENE (The initial view after light up, just showing the banner) */
+        .garden-scene {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 3s ease;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+        }
+
+        body.lit {
+            background: radial-gradient(circle at top, #1a1a2e, #16213e, #000);
+        }
+
+        body.lit .garden-scene {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Stars */
+        .stars {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 80%;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #eee, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 40px 70px, #fff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 50px 160px, #ddd, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 90px 40px, #fff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 130px 80px, #fff, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 200px 200px;
+            animation: twinkle 5s infinite linear;
+            z-index: 1;
+        }
+        @keyframes twinkle { from { opacity: 0.5; } to { opacity: 1; } }
+
+        /* The Rose Garden (Bottom) */
+        .rose-garden {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 250px;
+            z-index: 10;
+            overflow: hidden;
+        }
+        
+        /* Rose SVG styling */
+        .rose {
+            position: absolute;
+            bottom: -50px; 
+            width: 60px;
+            transition: bottom 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        body.lit .rose {
+            bottom: -5px; 
+            animation: sway 5s ease-in-out infinite alternate;
+        }
+        
+        @keyframes sway {
+            0% { transform: rotate(0deg); }
+            50% { transform: rotate(1deg); }
+            100% { transform: rotate(-1deg); }
+        }
+
+
+        /* 4. THE FEED/PINTEREST-STYLE PAGE (New Main Scrollable Area) */
+        #memory-page {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 100;
+            display: none;
+            overflow-y: scroll; 
+            opacity: 0;
+            transition: opacity 1s ease;
+            
+            /* LED CORNER GLOWS - OPACITY INCREASED */
+            background: #0f0f1a; /* Dark base color */
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(255, 0, 127, 0.3), transparent 45%), /* Top-Left Pink */
+                radial-gradient(circle at 100% 0%, rgba(0, 255, 255, 0.25), transparent 45%), /* Top-Right Cyan */
+                radial-gradient(circle at 0% 100%, rgba(255, 215, 0, 0.25), transparent 45%), /* Bottom-Left Gold */
+                radial-gradient(circle at 100% 100%, rgba(150, 0, 255, 0.3), transparent 45%); /* Bottom-Right Purple */
+            background-blend-mode: screen; 
+            background-repeat: no-repeat;
+        }
+
+        #memory-page.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .feed-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 100px 10px 50px 10px; /* Padding for sticky header */
+            
+            /* Pinterest-style Masonry Columns */
+            column-count: 1;
+            column-gap: 1em;
+        }
+        @media (min-width: 640px) { /* sm breakpoint */
+            .feed-container { column-count: 2; }
+        }
+        @media (min-width: 1024px) { /* lg breakpoint */
+            .feed-container { column-count: 3; }
+        }
+        
+
+        /* Memory Item (Card) Styles */
+        .memory-card {
+            display: inline-block; /* Important for column layout */
+            width: 100%; 
+            margin-bottom: 1em;
+            padding: 20px;
+            background: #1a1a2e;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            break-inside: avoid; /* Prevents card from splitting across columns */
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.5s ease; /* Adjusted transition time for zoom */
+            cursor: pointer; /* Indicate interactivity */
+            position: relative; /* Necessary for z-index to work against siblings */
+        }
+
+        .memory-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Hover and Click/Touch Zoom Effect */
+        .memory-card:hover {
+            transform: scale(1.03) translateY(-5px); /* Lift and slight zoom on hover */
+            box-shadow: 0 8px 30px rgba(255, 0, 127, 0.4);
+            z-index: 105; /* Lift above other feed items */
+        }
+        
+        .memory-card.zoomed {
+            transform: scale(1.07); /* Larger zoom on click/touch */
+            z-index: 200; /* Ensure it's on top of everything */
+            box-shadow: 0 10px 40px rgba(0, 255, 255, 0.6);
+        }
+        
+        /* Ensure hardcoded intro/outro cards don't zoom, but still use the card style */
+        .intro-card, .outro-card {
+            pointer-events: none; /* Disable click interaction for zoom */
+            cursor: default;
+        }
+        
+        .intro-card:hover, .outro-card:hover {
+            transform: none;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5); /* Reset shadow */
+            z-index: auto;
+        }
+
+
+        .memory-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            color: #ffcccc;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 10px;
+        }
+
+        /* Poem Content (Full text visible) */
+        .poem-content {
+            font-size: 1.05rem;
+            line-height: 1.8;
+            white-space: pre-line;
+            color: #e0e0e0;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #ff007f;
+            font-style: italic;
+        }
+
+        /* Picture Content (Full picture visible) */
+        .picture-content img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.1);
+        }
+        
+        .picture-caption {
+            font-size: 0.9rem;
+            color: #aaa;
+            font-style: italic;
+        }
+
+        /* Sticky Header/Footer */
+        .page-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 101;
+            background: rgba(15, 15, 26, 0.9);
+            backdrop-filter: blur(5px);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* 5. FLOATING DETAILS (Fireflies/Butterflies) */
+        .firefly {
+            position: fixed;
+            width: 6px; /* Increased size */
+            height: 6px; /* Increased size */
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #fff, 0 0 20px #ff007f;
+            animation: drift var(--duration) infinite alternate;
+            pointer-events: none;
+            z-index: 102; /* Above the cards, below the header */
+            opacity: 0.8; /* Increased visibility */
+        }
+
+        @keyframes drift {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(var(--dx), var(--dy)) scale(1.2); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- 1. THE MOON (Click to Lit) -->
+    <div class="moon-container" onclick="lightUpWorld()">
+        <div class="moon"></div>
+    </div>
+
+    <!-- 2. THE GARDEN SCENE (Initial View Banner) -->
+    <div class="garden-scene" id="garden-scene">
+        <div class="stars"></div>
+        
+        <!-- Center Content (Adjusted for extra space) -->
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center z-20 w-11/12 max-w-lg">
+            <!-- EDIT THIS: Main Greeting Text -->
+            <h1 class="font-['Playfair_Display'] text-6xl text-white mb-8" style="text-shadow: 0 0 25px rgba(255, 215, 0, 0.8);">
+                Happy Birthday Maheen
+            </h1>
+            <!-- NEW SPACE AND MESSAGE (EDIT THIS) -->
+            <p class="text-xl text-[#f0f0ff] mb-12 italic opacity-90">
+                Welcome to the garden I made just for you. Click the button to start the memories.
+            </p>
+            <!-- EDIT THIS: Button Text -->
+            <button onclick="openFeed()" class="px-6 py-3 bg-[#ff007f] text-white font-bold rounded-full shadow-lg hover:bg-[#e60073] transition duration-300">
+                Enter the Enchanted Garden Feed
+            </button>
+        </div>
+
+        <!-- Rose Garden Layer -->
+        <div class="rose-garden" id="rose-garden">
+            <!-- JS will plant roses here -->
+        </div>
+    </div>
+
+    <!-- 3. THE SCROLLABLE MEMORY FEED PAGE -->
+    <div id="memory-page">
+        <!-- Floating details container -->
+        <div id="floating-deco"></div>
+        
+        <!-- Sticky Header -->
+        <div class="page-header text-center p-4">
+            <!-- EDIT THIS: Feed Header Title -->
+             <h2 class="font-['Dancing_Script'] text-3xl text-[#ffcccc]">The Chronicles of Us: A Complete Feed</h2>
+            <!-- EDIT THIS: Feed Header Subtitle -->
+             <p class="text-sm italic text-gray-400">Scroll down to explore all 100 memories (70 poems + 30 pictures).</p>
+        </div>
+        
+        <div class="feed-container" id="feed-container">
+            
+            <!-- --- NEW: EDIT YOUR INTRO MESSAGE HERE (Appears at the very start of the feed) --- -->
+            <div class="memory-card intro-card bg-[#303045] text-center border-b border-gray-600" style="break-inside: avoid;">
+                <h3 class="text-2xl mb-4 font-serif text-white">Let the Journey Begin...</h3>
+                <p class="text-lg italic text-gray-400">
+                    This is a collection of 100 moments, big and small,
+                    written and captured, that define our shared journey.
+                    Each card holds a piece of my heart, scattered just for you.
+                    Tap on any memory to see it zoom!
+                </p>
+            </div>
+
+            <!-- JS will insert randomly sorted poem and picture cards here -->
+            
+            <!-- --- AREA 3: EDIT YOUR FINAL MESSAGE HERE (Always appears at the very end of the feed) --- -->
+            <div class="memory-card outro-card bg-[#3a3a5a] text-center border-t border-gray-600" style="break-inside: avoid;">
+                <h3 class="text-2xl mb-4 font-serif text-[#ffcccc]">One Last Message...</h3>
+                <p class="text-lg italic text-gray-300">
+                    I wish you all the joy and peace the world can offer on your birthday.
+                    <br>
+                    You are my starlight and my rose. Happy Birthday, always.
+                    <br><br>
+                    Love,
+                    <br>
+                    [Your Name] <!-- EDIT THIS: Your Name -->
+                </p>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURATION ---
+        const roseCount = 50; 
+        
+        // ====================================================================================================
+        // --- AREA 2: EDIT YOUR POEMS AND PICTURES HERE ---
+        //    * IMPORTANT: Replace the dummy content inside the `generatePoems` and `generatePictures` functions.
+        // ====================================================================================================
+
+        // --- A. Generate 70 Poem Placeholder Entries
+        function generatePoems(count) {
+            const list = [];
+            for (let i = 1; i <= count; i++) {
+                list.push({
+                    type: 'poem',
+                    // EDIT THIS: Change the title for each memory/poem
+                    title: `[POEM ${i} of ${count}]: Title of the Memory or Poem`,
+                    // EDIT THIS: Change the content for the poem
+                    content: 
+                        `***\n\nREPLACE THIS TEXT with the full content of Poem #${i}.\n\n***
+                        
+                        This space is for a long message, a story, or a lyrical poem. You can use multiple lines and paragraphs here, and they will be preserved in the flowing feed.`,
+                });
+            }
+            return list;
+        }
+
+        // --- B. Generate 30 Picture Placeholder Entries
+        function generatePictures(count) { 
+            const list = [];
+            for (let i = 1; i <= count; i++) {
+                list.push({
+                    type: 'picture',
+                    // EDIT THIS: Change the title for each picture
+                    title: `[PICTURE ${i} of ${count}]: Title for This Photo`,
+                    // EDIT THIS: Paste your actual image URL here
+                    url: `https://placehold.co/600x450/800080/FFF?text=REPLACE+ME+WITH+IMAGE+URL+${i}`, 
+                    // EDIT THIS: Change the caption/story attached to the picture
+                    caption: `***Replace this caption with the memory attached to Picture #${i}***`
+                });
+            }
+            return list;
+        }
+        
+        // Combine and Shuffle all memories (70 poems + 30 pictures)
+        const poems = generatePoems(70);
+        const pictures = generatePictures(30);
+        const memories = [...poems, ...pictures];
+
+        // Fisher-Yates (Knuth) Shuffle Algorithm
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        const shuffledMemories = shuffleArray(memories);
+
+
+        // --- 3. CORE LOGIC (NO NEED TO CHANGE BELOW HERE) ---
+        
+        // A. Light Up World - Transitions scene 
+        function lightUpWorld() {
+            document.body.classList.add('lit');
+            plantRoses();
+            // Show the button to enter the feed
+            document.getElementById('garden-scene').style.opacity = 1;
+            document.getElementById('garden-scene').style.pointerEvents = 'auto';
+        }
+
+        // B. Open Feed - Loads and displays the full scrollable page
+        function openFeed() {
+            renderFeed();
+            plantFloatingElements(); // Plant the fireflies/butterflies
+            const page = document.getElementById('memory-page');
+            page.classList.add('active');
+            
+            // Observe scrolling to fade in elements
+            setupObserver();
+        }
+        
+        // C. Toggle Zoom (Used by the generated cards)
+        function toggleZoom(cardElement) {
+            cardElement.classList.toggle('zoomed');
+            // Remove zoom from other cards if any were accidentally double-tapped
+            document.querySelectorAll('.memory-card.zoomed').forEach(card => {
+                if (card !== cardElement) {
+                    card.classList.remove('zoomed');
+                }
+            });
+        }
+
+
+        // D. Render the full feed (Masonry layout)
+        function renderFeed() {
+            const container = document.getElementById('feed-container');
+            
+            // Only render once (Checking for existing generated cards + 2 hardcoded message cards)
+            if (container.children.length > 2) return; 
+
+            // Get references to the hardcoded cards
+            const introMsg = container.querySelector('.intro-card');
+            const finalMsg = container.querySelector('.outro-card');
+
+            shuffledMemories.forEach((mem, index) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card';
+                card.style.transitionDelay = `${Math.min(index * 0.1, 1.5)}s`; // Staggered fade-in
+                
+                // Add click handler for the zoom effect only to the dynamic cards
+                card.setAttribute('onclick', 'toggleZoom(this)'); 
+
+                let contentHtml = '';
+                
+                if(mem.type === 'poem') {
+                    // Poem Card (Text content)
+                    contentHtml = `
+                        <p class="poem-content">${mem.content}</p>
+                    `;
+                } else {
+                    // Picture Card (Image content)
+                    contentHtml = `
+                        <div class="picture-content">
+                            <img src="${mem.url}" alt="${mem.title}"
+                                 onerror="this.onerror=null;this.src='https://placehold.co/600x450/CC0000/FFF?text=Error:+Missing+Photo+URL';" />
+                            <p class="picture-caption">${mem.caption.replace(/\*\*\*/g, '')}</p>
+                        </div>
+                    `;
+                }
+                
+                card.innerHTML = `
+                    <h3 class="memory-title">${mem.title}</h3>
+                    ${contentHtml}
+                `;
+                
+                // Insert the memory card between the intro and final message cards
+                container.insertBefore(card, finalMsg);
+            });
+        }
+        
+        // E. Plant Floating Fireflies/Butterflies
+        function plantFloatingElements() {
+            const decoContainer = document.getElementById('floating-deco');
+            if (!decoContainer || decoContainer.children.length > 0) return;
+            
+            const count = 30; // 30 floating lights/butterflies
+            
+            for (let i = 0; i < count; i++) {
+                const div = document.createElement('div');
+                div.className = 'firefly';
+                
+                // Random initial position (viewport relative)
+                div.style.left = `${Math.random() * 100}vw`;
+                div.style.top = `${Math.random() * 100}vh`;
+                
+                // Random animation properties
+                const duration = 10 + Math.random() * 10;
+                div.style.setProperty('--duration', `${duration}s`);
+                div.style.animationDelay = `${Math.random() * 5}s`;
+                
+                // Define random translation distance for drift animation
+                const dx = (Math.random() - 0.5) * 50; // -25vw to 25vw
+                const dy = (Math.random() - 0.5) * 50; // -25vh to 50vh
+                div.style.setProperty('--dx', `${dx}vw`);
+                div.style.setProperty('--dy', `${dy}vh`);
+
+                // Randomize glow color slightly (Pink/Magenta range)
+                const hue = 300 + Math.random() * 60; 
+                div.style.boxShadow = `0 0 10px hsl(${hue}, 100%, 80%), 0 0 20px hsl(${hue}, 100%, 70%)`;
+
+                decoContainer.appendChild(div);
+            }
+        }
+
+
+        // F. Plant Roses (The original garden foreground)
+        function plantRoses() {
+            const garden = document.getElementById('rose-garden');
+            if(garden.children.length > 0) return; 
+
+            // Darker Red/Maroon/Green SVG Rose
+            const roseSVG = `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+                    <!-- Stem and Leaves -->
+                    <path fill="#2c672c" d="M100 190 L95 140 L115 140 Z"/>
+                    <path fill="#4CAF50" d="M95 150 C80 140, 85 130, 70 120 C75 110, 85 115, 95 110 Z"/>
+                    <path fill="#4CAF50" d="M105 150 C120 140, 115 130, 130 120 C125 110, 115 115, 105 110 Z"/>
+
+                    <!-- Flower Petals (Darker Red/Maroon for midnight tones) -->
+                    <path fill="#600000" d="M100 20 C120 30, 130 50, 100 60 C70 50, 80 30, 100 20 Z"/>
+                    <path fill="#8B0000" d="M100 60 C110 70, 120 70, 110 80 C90 90, 80 80, 90 70 Z"/>
+                    <path fill="#990000" d="M100 80 C110 90, 100 100, 90 90 Z"/>
+                    
+                    <!-- Inner Petals (Crimson highlight) -->
+                    <path fill="#CC3333" d="M100 40 C115 45, 110 55, 100 50 C90 55, 85 45, 100 40 Z"/>
+                </svg>
+            `;
+
+            for(let i=0; i<roseCount; i++) {
+                const div = document.createElement('div');
+                div.className = 'rose';
+                div.innerHTML = roseSVG;
+                
+                const left = Math.random() * 100;
+                const size = 40 + Math.random() * 40; 
+                const delay = Math.random() * 1.5; 
+
+                div.style.left = left + '%';
+                div.style.width = size + 'px';
+                div.style.transitionDelay = delay + 's';
+                div.style.animationDelay = `${Math.random() * 1.5}s`; 
+
+                garden.appendChild(div);
+            }
+        }
+        
+        // G. Scroll Observer (Fade in on scroll)
+        function setupObserver() {
+            if (window.memoryObserver) {
+                window.memoryObserver.disconnect();
+            }
+
+            // Only observe the memory-card elements (excluding the fixed intro/final messages)
+            const cards = document.querySelectorAll('.feed-container > .memory-card:not(.intro-card):not(.outro-card)');
+
+            window.memoryObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            cards.forEach(card => {
+                window.memoryObserver.observe(card);
+            });
+        }
+
+        // Expose function globally for HTML onclick
+        window.lightUpWorld = lightUpWorld;
+        window.openFeed = openFeed;
+        window.toggleZoom = toggleZoom;
+        
+    </script>
+</body>
+</html>
